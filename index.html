@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JCE Physics Lab - Spring Constant</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=JetBrains+Mono&display=swap');
+        body { font-family: 'Inter', sans-serif; background-color: #f8fafc; }
+        .ruler { background: #cbd5e1; border-left: 3px solid #1e293b; position: relative; width: 60px; height: 500px; box-shadow: inset 2px 0 5px rgba(0,0,0,0.1); }
+        .mark { position: absolute; right: 0; height: 2px; background: #0f172a; }
+        .mark-label { position: absolute; right: 35px; font-size: 11px; font-weight: 800; transform: translateY(-50%); color: #0f172a; }
+        .tab-btn.active { border-bottom: 4px solid #1e3a8a; color: #1e3a8a; background: #eff6ff; }
+        .calculation-card { font-family: 'JetBrains+Mono', monospace; background: #f1f5f9; border-left: 4px solid #3b82f6; }
+        .spring-id-tag { position: absolute; background: white; border: 1px solid #1e3a8a; color: #1e3a8a; font-size: 9px; font-weight: 800; padding: 1px 4px; border-radius: 3px; pointer-events: none; }
+    </style>
+</head>
+<body class="p-2 md:p-6">
+
+    <header class="bg-white p-6 rounded-2xl shadow-sm border-b-4 border-blue-900 mb-6 flex flex-col md:flex-row justify-between items-center">
+        <div class="text-center md:text-left">
+            <h1 class="text-xl md:text-2xl font-black text-blue-900 uppercase leading-tight">Determination of effective spring constant (k) for springs in series and parallel</h1>
+            <p class="text-gray-500 font-bold text-sm tracking-widest">Physics Virtual Instrumentation Lab</p>
+        </div>
+        <div class="mt-4 md:mt-0 text-right bg-blue-50 p-4 rounded-xl border border-blue-100">
+            <p class="text-blue-900 font-black text-lg">Dr. Shivkumar Math</p>
+            <p class="text-[10px] text-blue-800 font-bold uppercase">Professor & HOD, Department of Physics</p>
+            <p class="text-[10px] text-gray-600">Jain College of Engineering, Belagavi</p>
+        </div>
+    </header>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        
+        <div class="lg:col-span-7 space-y-6">
+            <div class="bg-slate-900 rounded-3xl p-6 shadow-2xl relative min-h-[600px] flex border-8 border-slate-800" id="dropZone">
+                
+                <div class="absolute top-6 left-6 z-20 flex flex-col gap-2">
+                    <button onclick="changeMode('k1')" id="m-k1" class="mode-btn px-4 py-2 bg-blue-800 text-white rounded-lg font-bold text-xs shadow-lg hover:bg-blue-700">Spring 1 (k1)</button>
+                    <button onclick="changeMode('k2')" id="m-k2" class="mode-btn px-4 py-2 bg-blue-600 text-white rounded-lg font-bold text-xs shadow-lg hover:bg-blue-700">Spring 2 (k2)</button>
+                    <button onclick="changeMode('series')" id="m-series" class="mode-btn px-4 py-2 bg-indigo-600 text-white rounded-lg font-bold text-xs shadow-lg hover:bg-indigo-700">Series</button>
+                    <button onclick="changeMode('parallel')" id="m-parallel" class="mode-btn px-4 py-2 bg-indigo-600 text-white rounded-lg font-bold text-xs shadow-lg hover:bg-indigo-700">Parallel</button>
+                </div>
+
+                <div class="absolute top-6 right-20 z-20 bg-black/60 backdrop-blur-md p-4 rounded-xl border border-white/20 text-white font-mono text-sm w-48">
+                    <p class="text-[10px] text-blue-300 uppercase mb-2 font-bold">Live Measurement</p>
+                    <div class="flex justify-between"><span>Initial (a):</span> <span id="val-a">11.5 cm</span></div>
+                    <div class="flex justify-between"><span>Final (b):</span> <span id="val-b">--</span></div>
+                    <div class="flex justify-between border-t border-white/20 mt-1 pt-1 text-green-400"><span>Ext (x):</span> <span id="val-x">--</span></div>
+                </div>
+
+                <div class="flex-grow flex justify-center items-start pt-16 relative" id="sim-container">
+                    <canvas id="mainCanvas"></canvas>
+                    <div id="dynamic-labels" class="absolute inset-0 pointer-events-none"></div>
+                </div>
+
+                <div class="ruler rounded-l-xl" id="scaleRuler"></div>
+
+                <div class="absolute bottom-6 left-6 flex items-end gap-3 bg-white/10 p-4 rounded-2xl border border-white/10">
+                    <div id="w50" draggable="true" class="w-12 h-12 bg-yellow-600 rounded-t-lg cursor-grab flex items-center justify-center text-[10px] text-white font-black border-b-4 border-yellow-800">50g</div>
+                    <div id="w100" draggable="true" class="w-14 h-14 bg-yellow-700 rounded-t-lg cursor-grab flex items-center justify-center text-[10px] text-white font-black border-b-4 border-yellow-900">100g</div>
+                    <button onclick="resetLab()" class="bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded-lg text-[10px] font-black uppercase tracking-tighter">Reset Load</button>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-2xl shadow-lg overflow-hidden border">
+                <div class="flex bg-slate-50 border-b">
+                    <button onclick="showInfo('theory')" id="btn-theory" class="flex-1 py-3 text-xs font-black uppercase tracking-widest text-blue-900 border-b-2 border-blue-900">Theory</button>
+                    <button onclick="showInfo('procedure')" id="btn-procedure" class="flex-1 py-3 text-xs font-black uppercase tracking-widest text-slate-500">Procedure</button>
+                    <button onclick="showInfo('calc')" id="btn-calc" class="flex-1 py-3 text-xs font-black uppercase tracking-widest text-slate-500">Calculations</button>
+                </div>
+                <div class="p-6 text-sm leading-relaxed text-gray-700" id="info-content">
+                    </div>
+            </div>
+        </div>
+
+        <div class="lg:col-span-5 space-y-6">
+            <div class="bg-white rounded-2xl shadow-xl border border-slate-200 overflow-hidden">
+                <div class="bg-blue-900 p-4">
+                    <h3 class="text-white font-black text-center uppercase text-sm tracking-widest">Manual Observation Tables</h3>
+                </div>
+                <div class="flex border-b bg-slate-50 overflow-x-auto text-[10px]">
+                    <button onclick="setTab('k1')" id="t-k1" class="tab-btn active flex-1 p-3 font-bold uppercase whitespace-nowrap">Spring 1</button>
+                    <button onclick="setTab('k2')" id="t-k2" class="tab-btn flex-1 p-3 font-bold uppercase whitespace-nowrap">Spring 2</button>
+                    <button onclick="setTab('series')" id="t-series" class="tab-btn flex-1 p-3 font-bold uppercase whitespace-nowrap">Series</button>
+                    <button onclick="setTab('parallel')" id="t-parallel" class="tab-btn flex-1 p-3 font-bold uppercase whitespace-nowrap">Parallel</button>
+                </div>
+                
+                <div class="p-4">
+                    <div class="mb-4 p-2 bg-blue-50 rounded border border-blue-100 font-bold text-blue-800 text-xs">
+                        Pointer reading with initial load (150gm), a = <span id="initial-a-display">11.5</span> cm
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-[10px] border-collapse border border-slate-300">
+                            <thead class="bg-slate-100">
+                                <tr>
+                                    <th class="border p-1">Trial</th>
+                                    <th class="border p-1">Load 'm' (gm)</th>
+                                    <th class="border p-1">Reading 'b' (cm)</th>
+                                    <th class="border p-1">x = b - a (cm)</th>
+                                    <th class="border p-1">F = mg (N)</th>
+                                    <th class="border p-1">k (N/m)</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tableBody"></tbody>
+                        </table>
+                    </div>
+                    <div class="mt-4 flex gap-2">
+                        <button onclick="recordObservation()" class="flex-grow bg-green-600 hover:bg-green-700 text-white font-black py-2 rounded-lg uppercase text-xs">Log Observation</button>
+                        <button onclick="clearTab()" class="px-4 bg-slate-200 text-slate-600 font-black py-2 rounded-lg uppercase text-xs">Clear</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-slate-800 rounded-2xl p-6 text-white shadow-xl relative overflow-hidden">
+                <div class="relative z-10">
+                    <h3 class="text-lg font-black uppercase mb-1">Final Assessment</h3>
+                    <p class="text-slate-400 text-[11px] mb-4">Complete 10 questions to earn your JCE Physics Department Certificate.</p>
+                    <button onclick="startQuiz()" class="w-full bg-blue-600 hover:bg-blue-500 py-3 rounded-xl font-black transition">START TEST</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="quizModal" class="fixed inset-0 bg-black/90 hidden z-50 p-4 items-center justify-center">
+        <div class="bg-white w-full max-w-2xl rounded-2xl shadow-2xl p-8 max-h-[90vh] overflow-y-auto">
+            <h2 class="text-2xl font-black text-blue-900 mb-6 border-b pb-4">Department of Physics - Final MCQ</h2>
+            <div id="quizContainer" class="space-y-8"></div>
+            <div class="mt-8 flex justify-end gap-4">
+                <button onclick="closeQuiz()" class="text-gray-500 font-bold">Cancel</button>
+                <button onclick="evaluateQuiz()" class="bg-blue-900 text-white px-8 py-2 rounded-lg font-black">Submit</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentMode = 'k1', currentTab = 'k1', mass = 150, dragMass = 0;
+        const g = 9.81, initial_a = 11.5, kValues = { k1: 18.22, k2: 18.25 };
+        let trialCounts = { k1: 0, k2: 0, series: 0, parallel: 0 };
+
+        const canvas = document.getElementById('mainCanvas');
+        const ctx = canvas.getContext('2d');
+        canvas.width = 400; canvas.height = 550;
+
+        // Ruler
+        const rulerEl = document.getElementById('scaleRuler');
+        for(let i=0; i<=50; i++) {
+            const mark = document.createElement('div');
+            mark.className = 'mark'; mark.style.top = (i * 10) + 'px';
+            mark.style.width = (i % 5 === 0) ? '30px' : '12px';
+            if(i % 5 === 0) {
+                const label = document.createElement('div');
+                label.className = 'mark-label'; label.style.top = (i * 10) + 'px';
+                label.innerText = i; rulerEl.appendChild(label);
+            }
+            rulerEl.appendChild(mark);
+        }
+
+        // Drag Drop
+        const w50 = document.getElementById('w50'), w100 = document.getElementById('w100'), dropZone = document.getElementById('dropZone');
+        w50.addEventListener('dragstart', () => dragMass = 50);
+        w100.addEventListener('dragstart', () => dragMass = 100);
+        dropZone.addEventListener('dragover', (e) => e.preventDefault());
+        dropZone.addEventListener('drop', (e) => {
+            e.preventDefault(); if(mass + dragMass <= 1000) mass += dragMass; else alert("Elastic Limit Exceeded!");
+        });
+
+        function getK() {
+            if(currentMode === 'k1') return kValues.k1;
+            if(currentMode === 'k2') return kValues.k2;
+            if(currentMode === 'series') return (kValues.k1 * kValues.k2) / (kValues.k1 + kValues.k2);
+            return kValues.k1 + kValues.k2;
+        }
+
+        function calculateMetrics() {
+            const keff = getK();
+            const f = (mass / 1000) * g;
+            const x = (f / keff) * 100;
+            const b = initial_a + x;
+            return { b, x, f, keff };
+        }
+
+        function drawSpring(x, y, h, labelText) {
+            ctx.beginPath(); ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 2;
+            const coils = 20, step = h / coils;
+            ctx.moveTo(x, y);
+            for(let i=0; i<coils; i++) {
+                ctx.bezierCurveTo(x+15, y+i*step+step/4, x-15, y+i*step+3*step/4, x, y+(i+1)*step);
+            }
+            ctx.stroke();
+            const tag = document.createElement('div');
+            tag.className = 'spring-id-tag';
+            tag.innerText = labelText;
+            tag.style.left = (x - 20) + 'px';
+            tag.style.top = (y + 10) + 'px';
+            document.getElementById('dynamic-labels').appendChild(tag);
+            return y + h;
+        }
+
+        function animate() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            document.getElementById('dynamic-labels').innerHTML = '';
+            const m = calculateMetrics();
+            document.getElementById('val-b').innerText = m.b.toFixed(2) + " cm";
+            document.getElementById('val-x').innerText = m.x.toFixed(2) + " cm";
+
+            ctx.fillStyle = '#1e293b'; ctx.fillRect(50, 20, 300, 10);
+            let endY, stretchPX = m.x * 10;
+
+            if(currentMode === 'parallel') {
+                drawSpring(160, 30, 100 + stretchPX, 'Spring-1');
+                endY = drawSpring(240, 30, 100 + stretchPX, 'Spring-2');
+                ctx.fillStyle = '#64748b'; ctx.fillRect(150, endY, 100, 6);
+                endY += 6;
+            } else if(currentMode === 'series') {
+                const midY = drawSpring(200, 30, 80 + (stretchPX/2), 'Spring-1');
+                endY = drawSpring(200, midY, 80 + (stretchPX/2), 'Spring-2');
+            } else {
+                endY = drawSpring(200, 30, 150 + stretchPX, currentMode === 'k1' ? 'Spring-1' : 'Spring-2');
+            }
+
+            ctx.fillStyle = '#94a3b8'; ctx.fillRect(198, endY, 4, 30);
+            ctx.fillStyle = '#b45309'; ctx.fillRect(170, endY+30, 60, 10);
+            ctx.beginPath(); ctx.strokeStyle = 'red'; ctx.lineWidth = 3;
+            ctx.moveTo(230, endY + 35); ctx.lineTo(340, endY + 35); ctx.stroke();
+            requestAnimationFrame(animate);
+        }
+
+        function changeMode(m) { 
+            currentMode = m; mass = 150; setTab(m);
+            document.querySelectorAll('.mode-btn').forEach(b => b.classList.replace('bg-blue-800', 'bg-blue-600'));
+            document.getElementById('m-'+m).classList.replace('bg-blue-600', 'bg-blue-800');
+        }
+
+        function setTab(t) {
+            currentTab = t; document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            document.getElementById('t-'+t).classList.add('active'); renderTable();
+        }
+
+        function recordObservation() {
+            const m = calculateMetrics(); trialCounts[currentTab]++;
+            const row = document.getElementById('tableBody').insertRow();
+            row.innerHTML = `<td class="border p-1">${trialCounts[currentTab]}</td><td class="border p-1">${mass}</td><td class="border p-1 font-bold">${m.b.toFixed(2)}</td><td class="border p-1">${m.x.toFixed(2)}</td><td class="border p-1">${m.f.toFixed(2)}</td><td class="border p-1 font-bold text-blue-700">${m.keff.toFixed(2)}</td>`;
+        }
+
+        function resetLab() { mass = 150; }
+        function clearTab() { document.getElementById('tableBody').innerHTML = ''; trialCounts[currentTab] = 0; }
+        function renderTable() { document.getElementById('tableBody').innerHTML = ''; trialCounts[currentTab] = 0; }
+
+        const info = {
+            theory: `<h4 class="font-black mb-2 text-blue-900 underline">EXTENDED THEORY</h4>
+                    <p class="mb-2"><b>Hooke's Law:</b> Within the elastic limit, the extension produced in a spring is directly proportional to the load applied. The constant of proportionality is known as the Spring Constant (k). It represents the "stiffness" of the spring.</p>
+                    <div class="calculation-card p-3 my-2 italic">Mathematical Form: F = kx &rArr; k = F / x</div>
+                    <p class="mb-2"><b>Series Combination:</b> When springs are joined end-to-end, the same force acts on both springs. The total extension is the sum of individual extensions. This leads to a lower effective spring constant (softer system).</p>
+                    <p><b>Parallel Combination:</b> When springs support a load side-by-side, the total force is shared between them, but the extension remains the same for both. This results in a higher effective spring constant (stiffer system).</p>`,
+            procedure: `<h4 class="font-black mb-2 text-blue-900 underline">DETAILED PROCEDURE</h4>
+                        <ol class="list-decimal pl-5 space-y-2">
+                            <li><b>Calibration:</b> Note the initial position <i>'a'</i> of the pointer with the dead load (150g). This load removes kinks and ensures linearity.</li>
+                            <li><b>Data Acquisition:</b> Drag weights from the rack onto the hanger. Allow the spring to reach equilibrium.</li>
+                            <li><b>Measurement:</b> Read the final pointer position <i>'b'</i> on the scale. Ensure your eye level is at the pointer to avoid parallax error.</li>
+                            <li><b>Computation:</b> Calculate extension <i>x = b - a</i>. Determine <i>k</i> using the ratio of Force (mg) to extension (x).</li>
+                            <li><b>Verification:</b> Compare the observed <i>k</i> for combinations with values predicted by series/parallel formulas.</li>
+                        </ol>`,
+            calc: `<h4 class="font-black mb-2 text-blue-900 underline">CALCULATION TEMPLATE</h4>
+                    <p>Sample for Parallel Mode:</p>
+                    <div class="calculation-card p-3 my-2">
+                    k1 observed = 18.22 N/m<br>
+                    k2 observed = 18.25 N/m<br>
+                    Theoretical k_parallel = k1 + k2 = 36.47 N/m<br>
+                    Observed k_parallel &approx; 35.0 N/m (Verify via table)
+                    </div>`
+        };
+
+        function showInfo(type) {
+            document.getElementById('info-content').innerHTML = info[type];
+            document.querySelectorAll('[id^="btn-"]').forEach(b => { b.classList.replace('text-blue-900', 'text-slate-500'); b.classList.remove('border-b-2', 'border-blue-900'); });
+            document.getElementById('btn-'+type).classList.add('border-b-2', 'border-blue-900');
+            document.getElementById('btn-'+type).classList.replace('text-slate-500', 'text-blue-900');
+        }
+
+        const questions = [
+            { q: "What is the SI unit of spring constant?", o: ["N/m²", "N/m", "kg/m", "J/m"], a: 1 },
+            { q: "In series combination, the effective k is ____ than individual springs.", o: ["Smaller", "Greater", "Equal", "Infinity"], a: 0 },
+            { q: "Parallel combination formula is:", o: ["k1 * k2", "k1 + k2", "1/k1 + 1/k2", "k1 - k2"], a: 1 },
+            { q: "If mass is 200g, Force in N (g=9.81) is approximately:", o: ["1.96", "19.6", "0.196", "0.019"], a: 0 },
+            { q: "Dead load is primarily used to:", o: ["Increase stiffness", "Remove kinks/slack", "Break the spring", "Measure friction"], a: 1 },
+            { q: "In the relation F=kx, x represents:", o: ["Original length", "Final length", "Extension", "Wire thickness"], a: 2 },
+            { q: "A stiffer spring has a ____ value of k.", o: ["Lower", "Higher", "Zero", "Negative"], a: 1 },
+            { q: "Series effective k for two identical 20N/m springs is:", o: ["40", "20", "10", "100"], a: 2 },
+            { q: "Slope of Force vs Extension graph represents:", o: ["Gravity", "Spring constant", "Mass", "Work done"], a: 1 },
+            { q: "Which law is verified in parallel combination?", o: ["k = k1 - k2", "k = k1 + k2", "1/k = 1/k1 + 1/k2", "k = k1 * k2"], a: 1 }
+        ];
+
+        function startQuiz() {
+            document.getElementById('quizContainer').innerHTML = questions.map((q, i) => `
+                <div><p class="font-bold text-blue-900 mb-3">${i+1}. ${q.q}</p>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
+                        ${q.o.map((opt, oi) => `<button onclick="this.parentElement.querySelectorAll('button').forEach(b=>b.classList.remove('bg-blue-100')); this.classList.add('bg-blue-100')" 
+                        data-idx="${oi}" class="q-opt-${i} text-left p-2 border rounded text-xs hover:bg-slate-50">${opt}</button>`).join('')}
+                    </div></div>`).join('');
+            document.getElementById('quizModal').classList.remove('hidden');
+        }
+
+        function evaluateQuiz() {
+            let score = 0; questions.forEach((q, i) => { const btn = document.querySelector(`.q-opt-${i}.bg-blue-100`); if(btn && parseInt(btn.dataset.idx) === q.a) score++; });
+            alert(`Score: ${score}/10. ${score >= 8 ? 'Certificate unlocked!' : 'Please review and try again.'}`);
+            document.getElementById('quizModal').classList.add('hidden');
+        }
+
+        function closeQuiz() { document.getElementById('quizModal').classList.add('hidden'); }
+        showInfo('theory'); animate();
+    </script>
+</body>
+</html>
